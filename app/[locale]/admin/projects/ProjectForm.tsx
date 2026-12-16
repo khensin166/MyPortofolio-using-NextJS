@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Plus, Sparkles } from "lucide-react";
 import ImageUpload from "@/common/components/elements/ImageUpload";
 import { isFormDirty } from "@/common/utils/formatters";
 
@@ -126,35 +126,84 @@ export default function ProjectForm({ initialData, onSubmit, onCancel, isSubmitt
     }
   }, [formData.sourceLang, initialData]);
 
+  const parseFeatureLines = (raw: string): string[] =>
+    raw
+      .split(/\r?\n/)
+      .map((line) => line.trim().replace(/^(?:[•●▪▸►\-*]|\d+\.)\s+/, "").trim())
+      .filter(Boolean);
+
+  const commitTag = () => {
+    const trimmed = tagInput.trim();
+    if (!trimmed) return;
+    setFormData((prev) => ({ ...prev, tags: [...prev.tags, trimmed] }));
+    setTagInput("");
+  };
+
+  const commitType = () => {
+    const trimmed = typeInput.trim();
+    if (!trimmed) return;
+    setFormData((prev) => ({ ...prev, type: [...prev.type, trimmed] }));
+    setTypeInput("");
+  };
+
+  const commitFeature = (rawValue?: string) => {
+    const source = rawValue !== undefined ? rawValue : featureInput;
+    const items = parseFeatureLines(source);
+    if (items.length === 0) return;
+    setFormData((prev) => ({
+      ...prev,
+      features: [...prev.features, ...items],
+    }));
+    setFeatureInput("");
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    // Auto-commit any text left in tag/type/feature inputs before submitting
+    const finalTags = tagInput.trim() ? [...formData.tags, tagInput.trim()] : formData.tags;
+    const finalTypes = typeInput.trim() ? [...formData.type, typeInput.trim()] : formData.type;
+    const pendingFeatures = parseFeatureLines(featureInput);
+    const finalFeatures =
+      pendingFeatures.length > 0 ? [...formData.features, ...pendingFeatures] : formData.features;
+
+    if (tagInput) setTagInput("");
+    if (typeInput) setTypeInput("");
+    if (featureInput) setFeatureInput("");
+
+    onSubmit({
+      ...formData,
+      tags: finalTags,
+      type: finalTypes,
+      features: finalFeatures,
+    });
   };
 
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && tagInput.trim()) {
       e.preventDefault();
-      setFormData({ ...formData, tags: [...formData.tags, tagInput.trim()] });
-      setTagInput("");
+      commitTag();
     }
   };
 
   const handleAddType = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && typeInput.trim()) {
       e.preventDefault();
-      setFormData({ ...formData, type: [...formData.type, typeInput.trim()] });
-      setTypeInput("");
+      commitType();
     }
   };
 
   const handleAddFeature = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && featureInput.trim()) {
       e.preventDefault();
-      setFormData({
-        ...formData,
-        features: [...formData.features, featureInput.trim()]
-      });
-      setFeatureInput("");
+      commitFeature();
+    }
+  };
+
+  const handleFeaturePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text");
+    if (pasted && /\r?\n/.test(pasted)) {
+      e.preventDefault();
+      commitFeature(pasted);
     }
   };
 
@@ -182,7 +231,7 @@ export default function ProjectForm({ initialData, onSubmit, onCancel, isSubmitt
               Source Language (Auto Translate)
             </label>
             <p className="text-xs text-muted-foreground mb-3">
-              Write in your preferred language. The backend Google Translate API will automatically generate the other language version for Overview, Description, and Features when you save.
+              Write in your preferred language. The backend Self-Hosted LibreTranslate API will automatically generate the other language version for Overview, Description, and Features when you save.
             </p>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
@@ -283,14 +332,25 @@ export default function ProjectForm({ initialData, onSubmit, onCancel, isSubmitt
 
         {/* Arrays: Tags & Type */}
         <div className="space-y-1 md:col-span-1">
-          <label className="text-sm font-medium">Technologies (Tags) (Press Enter)</label>
-          <input
-            type="text"
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyDown={handleAddTag}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-          />
+          <label className="text-sm font-medium">Technologies (Tags)</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={handleAddTag}
+              placeholder="e.g. Go, Docker, Grafana"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            />
+            <button
+              type="button"
+              onClick={commitTag}
+              disabled={!tagInput.trim()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2 mt-2">
             {formData.tags.map((tag, idx) => (
               <span key={idx} className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-xs font-medium">
@@ -301,15 +361,25 @@ export default function ProjectForm({ initialData, onSubmit, onCancel, isSubmitt
           </div>
         </div>
         <div className="space-y-1 md:col-span-1">
-          <label className="text-sm font-medium">Platform Type (Press Enter)</label>
-          <input
-            type="text"
-            value={typeInput}
-            onChange={(e) => setTypeInput(e.target.value)}
-            onKeyDown={handleAddType}
-            placeholder="Web, Mobile, etc."
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-          />
+          <label className="text-sm font-medium">Platform Type</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={typeInput}
+              onChange={(e) => setTypeInput(e.target.value)}
+              onKeyDown={handleAddType}
+              placeholder="Web, Mobile, Backend & Infrastructure..."
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            />
+            <button
+              type="button"
+              onClick={commitType}
+              disabled={!typeInput.trim()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2 mt-2">
             {formData.type.map((t, idx) => (
               <span key={idx} className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-1 text-xs font-medium">
@@ -323,6 +393,9 @@ export default function ProjectForm({ initialData, onSubmit, onCancel, isSubmitt
         {/* Translation Fields */}
         <div className="space-y-1 md:col-span-2">
           <label className="text-sm font-medium">Overview ({formData.sourceLang === 'en' ? 'English' : 'Indonesian'})</label>
+          <p className="text-xs text-muted-foreground">
+            Short 1–2 sentence pitch shown on Project Cards and as the top subtitle on the Detail page.
+          </p>
           <textarea
             required
             value={formData.overview}
@@ -333,29 +406,56 @@ export default function ProjectForm({ initialData, onSubmit, onCancel, isSubmitt
 
         <div className="space-y-1 md:col-span-2">
           <label className="text-sm font-medium">Full Description ({formData.sourceLang === 'en' ? 'English' : 'Indonesian'})</label>
+          <p className="text-xs text-muted-foreground">
+            In-depth background &amp; architecture shown below the banner. Supports paragraphs and bullet lines (<code>• </code> or <code>- </code> with <code>Title: details</code> auto-bolding).
+          </p>
           <textarea
             required
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary min-h-[120px]"
+            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary min-h-[150px]"
           />
         </div>
 
         {/* Features list */}
         <div className="space-y-1 md:col-span-2">
-          <label className="text-sm font-medium">Features ({formData.sourceLang === 'en' ? 'English' : 'Indonesian'}) (Press Enter)</label>
-          <input
-            type="text"
-            value={featureInput}
-            onChange={(e) => setFeatureInput(e.target.value)}
-            onKeyDown={handleAddFeature}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-          />
-          <ul className="list-disc pl-5 text-xs text-muted-foreground mt-2 space-y-1">
+          <label className="text-sm font-medium">Key Features ({formData.sourceLang === 'en' ? 'English' : 'Indonesian'})</label>
+          <p className="text-xs text-muted-foreground">
+            Displayed in the ✨ Key Features section. Press Enter, click Add, or paste multiple bullet lines at once.
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={featureInput}
+              onChange={(e) => setFeatureInput(e.target.value)}
+              onKeyDown={handleAddFeature}
+              onPaste={handleFeaturePaste}
+              placeholder="e.g. Zero Data Loss: Configurable 120s watermark + 180s overlap window"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            />
+            <button
+              type="button"
+              onClick={() => commitFeature()}
+              disabled={!featureInput.trim()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-40"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add
+            </button>
+          </div>
+          <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">
             {(Array.isArray(formData.features) ? formData.features : []).map((feat, idx) => (
-              <li key={idx} className="flex items-center justify-between group">
-                <span>{typeof feat === 'object' ? (feat as any)?.[formData.sourceLang] || JSON.stringify(feat) : feat}</span>
-                <button type="button" onClick={() => removeFeature(idx)} className="text-destructive opacity-0 group-hover:opacity-100">&times;</button>
+              <li key={idx} className="flex items-start justify-between gap-3 rounded-lg border border-border/60 bg-secondary/40 px-3 py-2">
+                <span className="leading-relaxed text-foreground/90">
+                  {typeof feat === 'object' ? (feat as any)?.[formData.sourceLang] || JSON.stringify(feat) : feat}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removeFeature(idx)}
+                  aria-label="Remove feature"
+                  className="shrink-0 text-sm font-bold text-muted-foreground opacity-70 transition hover:text-destructive hover:opacity-100"
+                >
+                  &times;
+                </button>
               </li>
             ))}
           </ul>
@@ -373,7 +473,16 @@ export default function ProjectForm({ initialData, onSubmit, onCancel, isSubmitt
         </button>
         <button
           type="submit"
-          disabled={isSubmitting || (initialData && !isFormDirty(formData, initialFormData))}
+          disabled={
+            isSubmitting ||
+            Boolean(
+              initialData &&
+                !isFormDirty(formData, initialFormData) &&
+                !tagInput.trim() &&
+                !typeInput.trim() &&
+                !featureInput.trim()
+            )
+          }
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:brightness-110 disabled:opacity-50 transition-colors"
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}

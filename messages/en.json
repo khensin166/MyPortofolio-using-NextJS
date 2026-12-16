@@ -75,6 +75,9 @@
     "back_button": "Back",
     "source_code_text": "Source Code",
     "live_demo_text": "Live Demo",
+    "about_project": "Architecture & Overview",
+    "key_features": "Key Features",
+    "zoom_hint": "Click image to zoom",
     "error": "An error occurred on the server.",
     "no_data": "No data available."
   },

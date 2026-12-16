@@ -10,6 +10,7 @@ import ProjectDetail from "@/modules/projects/components/ProjectDetail";
 import { ProjectItem } from "@/common/types/projects";
 import { METADATA } from "@/common/constants/metadata";
 import { loadMdxFiles } from "@/common/libs/mdx";
+import { resolveSummaryAndBodyBlocks } from "@/common/utils/projectDescription";
 import { matchProjectBySlug, toProjectSlug } from "@/common/utils/slug";
 import { getProjects } from "@/services/portfolio";
 
@@ -71,10 +72,15 @@ const ProjectDetailPage = async ({ params }: ProjectDetailPageProps) => {
 
   if (!data) notFound();
 
+  const { headerSummary } = resolveSummaryAndBodyBlocks(
+    data.overview,
+    data.description
+  );
+
   return (
     <Container data-aos="fade-up">
       <BackButton url="/projects" />
-      <PageHeading title={data.title} description={data.description} />
+      <PageHeading title={data.title} description={headerSummary} />
       <ProjectDetail {...data} />
     </Container>
   );

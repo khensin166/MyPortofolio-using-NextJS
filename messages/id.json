@@ -75,6 +75,9 @@
     "back_button": "Kembali",
     "source_code_text": "Kode Sumber",
     "live_demo_text": "Demo Langsung",
+    "about_project": "Arsitektur & Penjelasan Lengkap",
+    "key_features": "Fitur Utama",
+    "zoom_hint": "Klik gambar untuk memperbesar",
     "error": "Terjadi kesalahan pada server.",
     "no_data": "Proyek tidak tersedia."
   },
