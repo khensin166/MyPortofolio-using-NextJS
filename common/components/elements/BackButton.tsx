@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { FiArrowLeftCircle as BackButtonIcon } from "react-icons/fi";
+import { Link, useRouter } from "@/i18n/navigation";
 
 interface BackButtonProps {
   url?: string;
