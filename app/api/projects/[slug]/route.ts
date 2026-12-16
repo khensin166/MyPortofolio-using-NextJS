@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProjects } from "@/services/portfolio";
 import { ProjectItem } from "@/common/types/projects";
+import { matchProjectBySlug } from "@/common/utils/slug";
 
 export const GET = async (
   req: Request,
@@ -10,9 +11,7 @@ export const GET = async (
     const { slug } = await params;
     
     const projects = await getProjects();
-    const project = projects?.find((p: ProjectItem) => 
-      p.title.toLowerCase().replace(/\s+/g, '-') === slug
-    );
+    const project = matchProjectBySlug<ProjectItem>(projects || [], slug);
 
     if (!project) {
       return NextResponse.json({ message: "Not Found" }, { status: 404 });

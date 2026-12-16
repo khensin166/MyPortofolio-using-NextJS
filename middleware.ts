@@ -50,5 +50,12 @@ export const config = {
   // Match all pathnames except for
   // - … if they start with `/api`, `/ingest`, `/trpc`, `/_next` or `/_vercel`
   // - … the ones containing a dot (e.g. `favicon.ico`)
-  matcher: ["/", "/(id|en)/:path*", "/((?!api|ingest|_next|_vercel|.*\\..*).*)"],
+  // Sertakan `/projects/:path*` secara eksplisit agar link lama bertitik seperti
+  // `/projects/redesign-del.ac.id` tetap masuk middleware & ter-redirect ke locale yang benar.
+  matcher: [
+    "/",
+    "/(id|en)/:path*",
+    "/projects/:path*",
+    "/((?!api|ingest|_next|_vercel|.*\\..*).*)",
+  ],
 };

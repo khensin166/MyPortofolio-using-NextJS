@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
 import { HiOutlineArrowSmRight as ViewIcon } from "react-icons/hi";
 import { useTranslations } from "next-intl";
 import { TbPinnedFilled as PinIcon } from "react-icons/tb";
 
+import { Link } from "@/i18n/navigation";
 import Image from "@/common/components/elements/Image";
 import SpotlightCard from "@/common/components/elements/SpotlightCard";
 import { ProjectItem } from "@/common/types/projects";
+import { toProjectSlug } from "@/common/utils/slug";
 import { reactToProject } from "@/services/portfolio";
 
 const ALL_EMOJIS = ["✨", "🎇", "💘", "🔥", "🫨"];
@@ -59,7 +60,7 @@ const ProjectCard = (project: ProjectItem) => {
     }
   };
 
-  const projectSlug = title.toLowerCase().replace(/\s+/g, "-");
+  const projectSlug = toProjectSlug(title);
 
   return (
     <div className="relative flex h-full flex-col">
