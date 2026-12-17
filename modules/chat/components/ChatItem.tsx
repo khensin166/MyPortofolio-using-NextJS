@@ -23,6 +23,7 @@ const ChatItem = ({
   email,
   image,
   message,
+  is_author,
   created_at,
   reply_to,
   is_reply,
@@ -32,18 +33,25 @@ const ChatItem = ({
 }: ChatItemProps) => {
   const [isHover, setIsHover] = useState(false);
   const authorEmail = process.env.NEXT_PUBLIC_AUTHOR_EMAIL;
-  const isAuthor = email === authorEmail;
+  const isAuthor =
+    Boolean(is_author) || Boolean(authorEmail && email && email === authorEmail);
 
   const condition = isAuthor && !isWidget;
+  const initials = (name || "A")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
 
   return (
     <div
       className={clsx(
-        "flex items-center gap-3 px-4 lg:px-8",
+        "flex items-start gap-3 px-4 lg:px-8",
         condition && "flex-row-reverse",
       )}
     >
-      {image && (
+      {image ? (
         <Image
           src={image}
           width={40}
@@ -51,6 +59,18 @@ const ChatItem = ({
           alt={name}
           className="mt-1 rounded-full border border-border"
         />
+      ) : (
+        <div
+          aria-hidden="true"
+          className={clsx(
+            "mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+            condition
+              ? "border-primary/40 bg-primary/15 text-primary"
+              : "border-border bg-secondary text-muted-foreground",
+          )}
+        >
+          {initials || "A"}
+        </div>
       )}
 
       <div
@@ -109,7 +129,7 @@ const ChatItem = ({
               initial={{ opacity: 0, scale: 0, transform: "rotate(45deg)" }}
               animate={{ opacity: 1, scale: 1, transform: "rotate(0deg)" }}
               transition={{ duration: 0.2 }}
-              onClick={() => onReply(name, email)}
+              onClick={() => onReply(name, email || "")}
             >
               <Tooltip title="Reply">
                 <ReplyIcon

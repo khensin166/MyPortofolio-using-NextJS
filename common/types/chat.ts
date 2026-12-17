@@ -1,9 +1,10 @@
 export interface MessageProps {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   image?: string;
   message: string;
+  is_author?: boolean;
   is_reply?: boolean;
   reply_to?: string;
   created_at: string;

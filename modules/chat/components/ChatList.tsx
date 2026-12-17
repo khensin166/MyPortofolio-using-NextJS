@@ -69,15 +69,24 @@ const ChatList = ({
 
   return (
     <div ref={chatListRef} className="h-[26rem] space-y-5 overflow-y-auto py-4">
-      {messages?.map((chat, index) => (
-        <ChatItem
-          key={index}
-          onDelete={onDeleteMessage}
-          onReply={onClickReply}
-          isWidget={isWidget}
-          {...chat}
-        />
-      ))}
+      {messages.length === 0 ? (
+        <div className="flex h-full flex-col items-center justify-center px-6 text-center text-sm text-muted-foreground">
+          <p className="font-medium text-foreground">No messages yet</p>
+          <p className="mt-1 text-xs">
+            Be the first to say hello or leave a note below!
+          </p>
+        </div>
+      ) : (
+        messages.map((chat) => (
+          <ChatItem
+            key={chat.id}
+            onDelete={onDeleteMessage}
+            onReply={onClickReply}
+            isWidget={isWidget}
+            {...chat}
+          />
+        ))
+      )}
     </div>
   );
 };
