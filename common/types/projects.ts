@@ -12,6 +12,7 @@ export type ProjectItem = {
   type?: string | string[];
   category?: string | string[];
   reactions?: Record<string, number>;
+  content?: string;
   createdAt?: string;
 };
 

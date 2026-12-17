@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 import BackButton from "@/common/components/elements/BackButton";
 import Container from "@/common/components/elements/Container";
@@ -10,6 +11,7 @@ import ProjectDetail from "@/modules/projects/components/ProjectDetail";
 import { ProjectItem } from "@/common/types/projects";
 import { METADATA } from "@/common/constants/metadata";
 import { loadMdxFiles } from "@/common/libs/mdx";
+import { resolveSummaryAndBodyBlocks } from "@/common/utils/projectDescription";
 import { matchProjectBySlug, toProjectSlug } from "@/common/utils/slug";
 import { getProjects } from "@/services/portfolio";
 
@@ -67,14 +69,20 @@ export const generateMetadata = async ({
 
 const ProjectDetailPage = async ({ params }: ProjectDetailPageProps) => {
   const { slug, locale } = await params;
+  setRequestLocale(locale);
   const data = await getProjectDetail(slug, locale);
 
   if (!data) notFound();
 
+  const { headerSummary } = resolveSummaryAndBodyBlocks(
+    data.overview,
+    data.description
+  );
+
   return (
     <Container data-aos="fade-up">
       <BackButton url="/projects" />
-      <PageHeading title={data.title} description={data.description} />
+      <PageHeading title={data.title} description={headerSummary} />
       <ProjectDetail {...data} />
     </Container>
   );

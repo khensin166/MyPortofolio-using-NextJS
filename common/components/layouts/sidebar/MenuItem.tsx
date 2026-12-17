@@ -1,11 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import Link from "next/link";
 import { useState } from "react";
 import { BsArrowRightShort as ExternalLinkIcon } from "react-icons/bs";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { Link } from "@/i18n/navigation";
 
 import { MenuItemProps } from "@/common/types/menu";
 import { useMenu } from "@/common/stores/menu";
@@ -112,11 +113,19 @@ const MenuItem = ({
 
   return isHashLink ? (
     <div className="cursor-pointer">{itemComponent()}</div>
+  ) : isExternalUrl ? (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={handleClick}
+    >
+      {itemComponent()}
+    </a>
   ) : (
     <Link
       aria-current={isActive ? "page" : undefined}
       href={href}
-      target={isExternalUrl ? "_blank" : ""}
       onClick={handleClick}
     >
       {itemComponent()}

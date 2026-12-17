@@ -1,5 +1,4 @@
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { FiDownload as DownloadIcon } from "react-icons/fi";
 
 interface IntroductionProps {
@@ -20,12 +19,15 @@ const Introduction = ({
       <div className="flex items-center justify-between text-3xl font-medium text-foreground">
         <h1>Hi, I'm Kenan</h1>
         {resumeUrl && (
-          <Link href={resumeUrl} target="_blank" rel="noopener noreferrer">
-            <button className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-all hover:bg-accent hover:text-accent-foreground">
-              <DownloadIcon />
-              <span>Resume</span>
-            </button>
-          </Link>
+          <a
+            href={resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-all hover:bg-accent hover:text-accent-foreground"
+          >
+            <DownloadIcon />
+            <span>Resume</span>
+          </a>
         )}
       </div>
 

@@ -1,8 +1,12 @@
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+export const revalidate = 300;
 
 import Container from "@/common/components/elements/Container";
 import Home from "@/modules/home";
+import VisitorAnalytics from "@/modules/home/components/VisitorAnalytics";
 import { METADATA } from "@/common/constants/metadata";
 import { getSkills, getProfile, getAnalytics } from "@/services/portfolio";
 
@@ -41,24 +45,37 @@ export async function generateMetadata({
   };
 }
 
+async function AsyncVisitorAnalytics() {
+  const analytics = await getAnalytics();
+  return <VisitorAnalytics data={analytics} />;
+}
+
 const HomePage = async ({ params }: HomePageProps) => {
   const { locale } = await params;
-  
-  // Fetch data in parallel
-  const [skills, profile, analytics] = await Promise.all([
+  setRequestLocale(locale);
+
+  // Fetch critical above-the-fold data in parallel (cached via Next.js ISR tags)
+  const [skills, profile] = await Promise.all([
     getSkills(locale),
     getProfile(locale),
-    getAnalytics()
   ]);
 
   return (
     <Container data-aos="fade-up">
       <Home
         skills={skills || []}
-        analytics={analytics}
         resumeUrl={profile?.resumeUrl}
         heroDescription={profile?.heroDescription}
         location={profile?.location}
+        analyticsSlot={
+          <Suspense
+            fallback={
+              <div className="h-56 w-full animate-pulse rounded-xl border border-border bg-secondary/40" />
+            }
+          >
+            <AsyncVisitorAnalytics />
+          </Suspense>
+        }
       />
     </Container>
   );

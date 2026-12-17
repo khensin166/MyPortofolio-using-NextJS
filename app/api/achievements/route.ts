@@ -13,7 +13,9 @@ export const GET = async (req: NextRequest) => {
 
     return NextResponse.json(data, {
       status: 200,
-      headers: { "Cache-Control": "no-store" },
+      headers: {
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      },
     });
   } catch (error) {
     return NextResponse.json(

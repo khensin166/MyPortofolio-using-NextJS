@@ -1,7 +1,8 @@
 "use client";
 
 import { ChangeEvent, KeyboardEvent, useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { useDebounceValue } from "usehooks-ts";
 import { FiSearch as SearchIcon } from "react-icons/fi";
 

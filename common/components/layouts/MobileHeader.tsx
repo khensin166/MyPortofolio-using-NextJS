@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { MdVerified as VerifiedIcon } from "react-icons/md";
 
 import useIsMobile from "@/hooks/useIsMobile";
@@ -17,7 +17,7 @@ const MobileHeader = () => {
   const imageSize = isMobile ? 40 : 100;
 
   return (
-    <div className="flex flex-col rounded-b-md px-4 py-4 shadow-sm lg:hidden">
+    <div className="flex flex-col border-b border-border px-4 py-4 lg:hidden">
       <div
         className={`flex w-full justify-between ${isOpen ? "items-start" : "items-center"}`}
       >

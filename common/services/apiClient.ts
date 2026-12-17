@@ -35,12 +35,15 @@ export const apiClient = async <T = any>(
     delete customHeaders["Content-Type"];
   }
 
+  const method = (customOptions.method || "GET").toUpperCase();
+  const defaultTimeoutMs = method === "GET" || method === "HEAD" ? 15000 : 45000;
+
   try {
     const response = await fetch(url, {
       ...customOptions,
       headers: customHeaders,
       credentials: requireAuth ? "same-origin" : customOptions.credentials,
-      signal: customOptions.signal ?? AbortSignal.timeout(15000),
+      signal: customOptions.signal ?? AbortSignal.timeout(defaultTimeoutMs),
     });
 
     if (requireAuth && (response.status === 401 || response.status === 403)) {
@@ -59,6 +62,12 @@ export const apiClient = async <T = any>(
 
     return { data: result.data !== undefined ? result.data : result };
   } catch (error: any) {
-    return { error: error.message };
+    if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+      return {
+        error:
+          "Request timed out while saving or translating content. Please try saving again.",
+      };
+    }
+    return { error: error.message || "Unexpected network error" };
   }
 };
