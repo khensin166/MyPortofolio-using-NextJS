@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 
+// Beri ruang waktu cukup untuk mutasi CMS + translasi batch LibreTranslate (anti 504 di detik ke-10)
+export const maxDuration = 60;
+
 const BACKEND_API_URL =
   process.env.BACKEND_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
@@ -57,6 +60,15 @@ async function handleProxy(
 
   const headers = new Headers();
   headers.set("Authorization", `Bearer ${token}`);
+  if (
+    req.method !== "GET" &&
+    req.method !== "HEAD" &&
+    REVALIDATABLE_CMS_TAGS.has(path[0])
+  ) {
+    // Proxy ini sudah melakukan revalidateTag/revalidatePath langsung setelah mutasi sukses,
+    // sehingga backend tidak perlu membuang 1-3 detik memanggil webhook revalidasi ganda.
+    headers.set("X-Skip-Revalidate", "1");
+  }
 
   const contentType = req.headers.get("content-type");
   let body: BodyInit | undefined = undefined;
