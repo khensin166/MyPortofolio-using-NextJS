@@ -25,7 +25,8 @@ export const getPostHogData = async () => {
       Authorization: `Bearer ${API_KEY}`
     },
     body: JSON.stringify(query),
-    next: { revalidate: 3600 } // Cache for 1 hour
+    next: { revalidate: 3600 }, // Cache for 1 hour
+    signal: AbortSignal.timeout(8000),
   });
 
   if (!response.ok) {

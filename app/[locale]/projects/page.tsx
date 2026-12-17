@@ -1,6 +1,7 @@
 import { Metadata } from "next";
-export const dynamic = "force-dynamic";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+export const revalidate = 300;
 
 import Container from "@/common/components/elements/Container";
 import PageHeading from "@/common/components/elements/PageHeading";
@@ -30,6 +31,7 @@ export async function generateMetadata({
 
 const ProjectsPage = async ({ params }: ProjectsPageProps) => {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "ProjectsPage" });
   
   const projects = await getProjects(locale) || [];

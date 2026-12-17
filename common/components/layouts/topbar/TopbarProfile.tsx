@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { MdVerified as VerifiedIcon } from "react-icons/md";
 import { HiOutlineViewList } from "react-icons/hi";
 
@@ -50,7 +50,7 @@ const TopbarProfile = () => {
         <Tooltip title="Switch to Sidebar">
           <button
             onClick={toggleLayoutMode}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card p-2 shadow-sm transition-all duration-300 hover:scale-110 active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card p-2 transition-all duration-300 hover:scale-110 active:scale-95"
           >
             <HiOutlineViewList size={20} className="text-foreground" />
           </button>

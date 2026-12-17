@@ -6,15 +6,18 @@ import "aos/dist/aos.css";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-import ChatButton from "../../../modules/chat/components/ChatButton";
-
 import Sidebar from "./sidebar";
 import Topbar from "./topbar";
 import { useLayoutStore } from "../../stores/layout";
 
-import ThemeMagicClick from "../elements/ThemeMagicClick";
-
 const Notif = dynamic(() => import("../elements/Notif"), { ssr: false });
+const ThemeMagicClick = dynamic(() => import("../elements/ThemeMagicClick"), {
+  ssr: false,
+});
+const ChatButton = dynamic(
+  () => import("../../../modules/chat/components/ChatButton"),
+  { ssr: false },
+);
 
 interface LayoutsProps {
   children: React.ReactNode;
@@ -29,8 +32,9 @@ const Layouts = ({ children }: LayoutsProps) => {
 
   useEffect(() => {
     AOS.init({
-      duration: 800,
-      delay: 50,
+      duration: 600,
+      delay: 30,
+      once: true,
     });
   }, []);
 

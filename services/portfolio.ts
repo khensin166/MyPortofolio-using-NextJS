@@ -1,10 +1,16 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://my-portofolio-backend.vercel.app/api';
 
-export const fetchAPI = async (endpoint: string, tags: string[], revalidate = 3600) => {
+export const fetchAPI = async (
+  endpoint: string,
+  tags: string[],
+  revalidate = 3600,
+  timeoutMs = 8000
+) => {
   const url = `${API_URL}${endpoint}`;
   try {
     const res = await fetch(url, {
-      next: { tags, revalidate }
+      next: { tags, revalidate },
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) throw new Error(`Failed to fetch ${endpoint}`);
     const json = await res.json();
@@ -23,7 +29,7 @@ export const getLocalizedData = (data: any, locale: string): any => {
   if (typeof data === "object") {
     // Check if it's a translation object using expected keys
     if ("en" in data && "id" in data) {
-      return data[locale] || data.en;
+      return getLocalizedData(data[locale] ?? data.en, locale);
     }
     // Deeply map nested objects
     const mapped: any = {};
@@ -33,11 +39,15 @@ export const getLocalizedData = (data: any, locale: string): any => {
     return mapped;
   }
   if (typeof data === "string") {
-    if (data.startsWith("[") && data.endsWith("]")) {
+    const trimmed = data.trim();
+    if (
+      (trimmed.startsWith("[") && trimmed.endsWith("]")) ||
+      (trimmed.startsWith("{") && trimmed.endsWith("}"))
+    ) {
       try {
-        const parsed = JSON.parse(data);
+        const parsed = JSON.parse(trimmed);
         return getLocalizedData(parsed, locale);
-      } catch (e) {
+      } catch {
         return data;
       }
     }
@@ -60,7 +70,10 @@ export const getAnalytics = async () => {
   const analysisApiUrl = process.env.NEXT_PUBLIC_ANALYSIS_API_URL || 'https://porto-analysis.kenantomfie.com/api';
   const url = `${analysisApiUrl}/analytics/summary`;
   try {
-    const res = await fetch(url, { next: { revalidate: 300 } }); // revalidate setiap 5 menit
+    const res = await fetch(url, {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(2500),
+    }); // revalidate setiap 5 menit, timeout 2.5s agar tidak pernah memblokir render
     if (!res.ok) throw new Error(`Failed to fetch /analytics/summary`);
     const raw = await res.json();
     // raw = { total_visitors, total_pageviews, top_countries, top_referrers }

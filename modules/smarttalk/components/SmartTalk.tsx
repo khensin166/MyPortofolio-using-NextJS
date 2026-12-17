@@ -1,6 +1,6 @@
 import Container from "@/common/components/elements/Container";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import React from "react";
 
 const SmartTalk = () => {

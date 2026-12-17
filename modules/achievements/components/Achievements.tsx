@@ -13,69 +13,96 @@ import AchievementCard from "./AchievementCard";
 import AchievementSkeleton from "./AchievementSkeleton";
 import FilterHeader from "./FilterHeader";
 
-const Achievements = () => {
-  const t = useTranslations("AchievementsPage");
+interface AchievementsProps {
+  initialData?: AchievementItem[];
+}
 
+const Achievements = ({ initialData }: AchievementsProps) => {
+  const t = useTranslations("AchievementsPage");
   const params = useSearchParams();
 
   const type = params.get("type");
   const category = params.get("category");
   const search = params.get("search");
 
-  const { data: categoriesResponse } = useSWR(
-    "/api/achievements/categories",
+  const hasInitialData = Array.isArray(initialData);
+
+  // Hanya jalankan client SWR fallback bila tidak dikirim `initialData` dari Server Component
+  const { data: swrData, isLoading: swrLoading, error } = useSWR<AchievementItem[]>(
+    hasInitialData ? null : "/api/achievements",
     fetcher,
   );
-  const { data: typesResponse } = useSWR("/api/achievements/types", fetcher);
+
+  const sourceData = useMemo(
+    () => (hasInitialData ? initialData : swrData || []),
+    [hasInitialData, initialData, swrData],
+  );
+
+  const isLoading = !hasInitialData && swrLoading;
 
   const categories = useMemo(() => {
-    const data = Array.isArray(categoriesResponse) ? categoriesResponse : [];
-    return ["All", ...data];
-  }, [categoriesResponse]);
+    const set = new Set<string>();
+    sourceData.forEach((item) => {
+      if (Array.isArray(item.categories)) {
+        item.categories.forEach((c) => c && set.add(c));
+      } else if (item.category) {
+        set.add(item.category);
+      }
+    });
+    return ["All", ...Array.from(set)];
+  }, [sourceData]);
 
   const types = useMemo(() => {
-    const data = Array.isArray(typesResponse) ? typesResponse : [];
-    return ["All", ...data];
-  }, [typesResponse]);
+    const set = new Set<string>();
+    sourceData.forEach((item) => {
+      if (Array.isArray(item.tags)) {
+        item.tags.forEach((tag) => tag && set.add(tag));
+      } else if (item.type) {
+        set.add(item.type);
+      }
+    });
+    return ["All", ...Array.from(set)];
+  }, [sourceData]);
 
-  const queryParams = new URLSearchParams();
-  if (category && category !== "All") queryParams.append("category", category);
-  if (type && type !== "All") queryParams.append("type", type);
-  if (search) queryParams.append("search", search);
-
-  const apiUrl = `/api/achievements${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
-
-  const { data, isLoading, error } = useSWR(apiUrl, fetcher);
-  
   const filteredAchievements: AchievementItem[] = useMemo(() => {
-    const rawData = data || [];
-    return rawData
+    const normalizedSearch = search?.trim().toLowerCase() || "";
+    return sourceData
       .filter((item: AchievementItem) => {
         const matchesShow = item?.is_show;
-        
-        // Multi-tag support for category
-        const matchesCategory = !category || category === "All" || 
-          item?.categories?.includes(category) || item?.category === category;
-          
-        // Multi-tag support for type
-        const matchesType = !type || type === "All" || 
-          item?.tags?.includes(type) || item?.type === type;
-          
-        return matchesShow && matchesType && matchesCategory;
+
+        const matchesCategory =
+          !category ||
+          category === "All" ||
+          item?.categories?.includes(category) ||
+          item?.category === category;
+
+        const matchesType =
+          !type ||
+          type === "All" ||
+          item?.tags?.includes(type) ||
+          item?.type === type;
+
+        const matchesSearch =
+          !normalizedSearch ||
+          item?.name?.toLowerCase().includes(normalizedSearch) ||
+          item?.issuing_organization?.toLowerCase().includes(normalizedSearch) ||
+          item?.credential_id?.toLowerCase().includes(normalizedSearch);
+
+        return matchesShow && matchesType && matchesCategory && matchesSearch;
       })
       .sort((a: AchievementItem, b: AchievementItem) => {
         const dateA = a.issue_date || "";
         const dateB = b.issue_date || "";
         return dateB.localeCompare(dateA);
       });
-  }, [data, category, type]);
+  }, [sourceData, category, type, search]);
 
   return (
     <section className="space-y-4">
       <FilterHeader
         categoryOptions={categories}
         typeOptions={types}
-        totalData={data?.length}
+        totalData={filteredAchievements.length}
       />
 
       {isLoading && (
@@ -88,18 +115,18 @@ const Achievements = () => {
 
       {error && <EmptyState message={t("error")} />}
 
-      {filteredAchievements?.length === 0 && (
+      {!isLoading && !error && filteredAchievements.length === 0 && (
         <EmptyState message={t("no_data")} />
       )}
 
-      {!isLoading && !error && filteredAchievements?.length !== 0 && (
+      {!isLoading && !error && filteredAchievements.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {filteredAchievements?.map((item, index) => (
+          {filteredAchievements.map((item, index) => (
             <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 0.8 }}
+              key={item.id ?? index}
+              initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
+              transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.24) }}
             >
               <AchievementCard {...item} />
             </motion.div>

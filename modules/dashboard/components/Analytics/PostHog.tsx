@@ -1,12 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import useSWR from "swr";
 import { SiPosthog as PostHogIcon } from "react-icons/si";
 import { useTranslations } from "next-intl";
 
 import PostHogSkeleton from "./PostHogSkeleton";
-import TrafficTrendsChart from "./TrafficTrendsChart";
 import Overview from "./Overview";
+
+const TrafficTrendsChart = dynamic(() => import("./TrafficTrendsChart"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[340px] w-full animate-pulse rounded-xl border border-border bg-card" />
+  ),
+});
 
 import SectionHeading from "@/common/components/elements/SectionHeading";
 import SectionSubHeading from "@/common/components/elements/SectionSubHeading";

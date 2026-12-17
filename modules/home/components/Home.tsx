@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import Breakline from "@/common/components/elements/Breakline";
 
 import Introduction from "./Introduction";
@@ -7,12 +8,20 @@ import VisitorAnalytics from "./VisitorAnalytics";
 interface HomeProps {
   skills: SkillItem[];
   analytics?: any;
+  analyticsSlot?: ReactNode;
   resumeUrl?: string;
   heroDescription?: string;
   location?: string;
 }
 
-const Home = ({ skills, analytics, resumeUrl, heroDescription, location }: HomeProps) => {
+const Home = ({
+  skills,
+  analytics,
+  analyticsSlot,
+  resumeUrl,
+  heroDescription,
+  location,
+}: HomeProps) => {
   return (
     <>
       <Introduction
@@ -23,7 +32,7 @@ const Home = ({ skills, analytics, resumeUrl, heroDescription, location }: HomeP
       <Breakline className="my-8" />
       <SkillList skills={skills} />
       <Breakline className="my-8" />
-      <VisitorAnalytics data={analytics} />
+      {analyticsSlot !== undefined ? analyticsSlot : <VisitorAnalytics data={analytics} />}
     </>
   );
 };

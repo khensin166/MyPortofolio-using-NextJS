@@ -1,11 +1,14 @@
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+export const revalidate = 300;
 
 import Container from "@/common/components/elements/Container";
 import PageHeading from "@/common/components/elements/PageHeading";
 import Achievements from "@/modules/achievements";
 import { METADATA } from "@/common/constants/metadata";
-import { Suspense } from "react";
+import { getAchievementsData } from "@/services/achievements";
 
 interface AchievementsPageProps {
   params: Promise<{ locale: string }>;
@@ -29,13 +32,17 @@ export async function generateMetadata({
 
 const AchievementsPage = async ({ params }: AchievementsPageProps) => {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "AchievementsPage" });
+  setRequestLocale(locale);
+  const [t, initialData] = await Promise.all([
+    getTranslations({ locale, namespace: "AchievementsPage" }),
+    getAchievementsData(),
+  ]);
 
   return (
     <Container data-aos="fade-up">
       <PageHeading title={t("title")} description={t("description")} />
       <Suspense fallback={null}>
-        <Achievements />
+        <Achievements initialData={initialData} />
       </Suspense>
     </Container>
   );
