@@ -2,8 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Maximize2, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ExternalLink, Maximize2, X } from "lucide-react";
+import { BsGithub as GithubIcon } from "react-icons/bs";
 
+import Portal from "@/common/components/elements/Portal";
 import Tooltip from "@/common/components/elements/Tooltip";
 import Image from "@/common/components/elements/Image";
 import MDXComponent from "@/common/components/elements/MDXComponent";
@@ -43,11 +46,18 @@ const ProjectDetail = ({
 
   useEffect(() => {
     if (!isLightboxOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setIsLightboxOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [isLightboxOpen]);
 
   const activeReactions = Object.entries(reactions).filter(([, count]) => count > 0);
@@ -276,36 +286,131 @@ const ProjectDetail = ({
         </section>
       )}
 
-      {/* Fullscreen Lightbox Modal for Architecture Diagrams & Banners */}
-      {isLightboxOpen && imageSrc && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setIsLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-        >
-          <button
-            type="button"
-            onClick={() => setIsLightboxOpen(false)}
-            aria-label="Close image preview"
-            className="fixed right-5 top-5 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white transition hover:bg-white/20"
-          >
-            <X className="h-5 w-5" />
-          </button>
+      {/* Fullscreen Lightbox Modal (Matched to AchievementCard via Portal) */}
+      <Portal>
+        <AnimatePresence>
+          {isLightboxOpen && imageSrc && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-8">
+              {/* Backdrop Blur */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsLightboxOpen(false)}
+                className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              />
 
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[92vh] max-w-[95vw] overflow-auto rounded-xl border border-white/15 bg-neutral-950 p-2 shadow-2xl"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={imageSrc}
-              alt={title}
-              className="h-auto max-h-[88vh] w-auto max-w-full rounded-lg object-contain"
-            />
-          </div>
-        </div>
-      )}
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-label={title}
+                initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                transition={{ duration: 0.2 }}
+                className="relative z-[10000] flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors duration-300"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsLightboxOpen(false)}
+                  aria-label="Close image preview"
+                  className="absolute right-4 top-4 z-[10001] rounded-full bg-black/50 p-2 text-white backdrop-blur-md transition-transform hover:scale-110 active:scale-95"
+                >
+                  <X size={20} />
+                </button>
+
+                <div className="flex flex-col md:flex-row">
+                  <div className="flex flex-1 items-center justify-center bg-secondary">
+                    <Image
+                      src={imageSrc}
+                      alt={title}
+                      width={1400}
+                      height={900}
+                      className="h-full max-h-[70vh] w-full object-contain md:max-h-[85vh]"
+                    />
+                  </div>
+
+                  <div className="hidden w-80 shrink-0 flex-col border-l border-border py-6 pl-7 pr-14 md:flex overflow-y-auto max-h-[85vh]">
+                    <h2 className="text-lg font-bold leading-snug text-foreground">
+                      {title}
+                    </h2>
+
+                    <div className="mt-6 space-y-4">
+                      {cats.length > 0 && (
+                        <div>
+                          <p className="text-xs uppercase text-muted-foreground">
+                            {cats.length > 1 ? "Categories" : "Category"}
+                          </p>
+                          <p className="mt-0.5 text-sm capitalize text-foreground">
+                            {cats.join(", ")}
+                          </p>
+                        </div>
+                      )}
+
+                      {types.length > 0 && (
+                        <div>
+                          <p className="text-xs uppercase text-muted-foreground">
+                            {types.length > 1 ? "Types" : "Type"}
+                          </p>
+                          <p className="mt-0.5 text-sm capitalize text-foreground">
+                            {types.join(", ")}
+                          </p>
+                        </div>
+                      )}
+
+                      {tags && tags.length > 0 && (
+                        <div>
+                          <p className="text-xs uppercase text-muted-foreground">
+                            {t("tech_stack")}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {tags.map((stack, idx) => (
+                              <span
+                                key={idx}
+                                className="rounded-md border border-border bg-secondary px-2 py-0.5 text-xs text-foreground"
+                              >
+                                {stack}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {(demoUrl || sourceUrl) && (
+                      <div className="mt-6 flex flex-wrap gap-2.5">
+                        {demoUrl && (
+                          <a
+                            href={demoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-all duration-300 hover:scale-105 hover:brightness-110 active:scale-95"
+                          >
+                            <span>Live Demo</span>
+                            <ExternalLink size={16} />
+                          </a>
+                        )}
+                        {sourceUrl && (
+                          <a
+                            href={sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-4 py-2.5 text-sm font-semibold text-foreground transition-all duration-300 hover:scale-105 hover:bg-muted active:scale-95"
+                          >
+                            <span>Source</span>
+                            <GithubIcon size={16} />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+      </Portal>
     </div>
   );
 };
